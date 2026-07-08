@@ -76,8 +76,8 @@ def run(config, destination, mode, from_fmt, to_fmt, count, columns, table, dupl
 # ── generate ───────────────────────────────────────────────────────────
 @cli.command()
 @click.option("-o", "--output", help="Output file")
-@click.option("--format", "fmt", default="json",
-              help="Output format (json, csv, yaml, ndjson, sql)")
+@click.option("--format", "fmt", default=None,
+              help="Output format (json, csv, yaml, ndjson, sql). Auto-detected from extension if omitted.")
 @click.option("--count", type=int, default=10)
 @click.option("--columns", "cols",
               help="Column spec: 'name:type,name:type,...' or 'name,name,...'")
@@ -153,12 +153,13 @@ def generate(output, fmt, count, cols, prompt, sample, iterations, llm, model, s
         return
 
     if output:
-        writer = Registry.get_writer(fmt)
+        resolved_fmt = fmt or Registry.detect_format(output) or "json"
+        writer = Registry.get_writer(resolved_fmt)
         if writer:
             writer().write(records, output)
             click.echo(f"✓ Generated {len(records)} records → {output}")
         else:
-            click.echo(f"✗ No writer for format: {fmt}", err=True)
+            click.echo(f"✗ No writer for format: {resolved_fmt}", err=True)
             sys.exit(1)
     elif show or not output:
         import json as j

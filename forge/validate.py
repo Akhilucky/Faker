@@ -13,11 +13,16 @@ class ValidationRule:
 
     def check(self, records: list[dict]) -> list[str]:
         errors = []
+        col_exists = any(self.column in r for r in records) if records else True
         for i, r in enumerate(records):
+            present = self.column in r
             val = r.get(self.column)
             for rule, expected in self.rules.items():
-                if rule == "required" and expected and val is None:
-                    errors.append(f"row[{i}].{self.column}: required but null")
+                if rule == "required" and expected:
+                    if not present:
+                        errors.append(f"row[{i}].{self.column}: column missing from record")
+                    elif val is None:
+                        errors.append(f"row[{i}].{self.column}: required but null")
                 elif rule == "type" and val is not None:
                     t = infer_type(val)
                     if t.value != expected and not (expected == "numeric" and t in (DataType.INTEGER, DataType.FLOAT)):
